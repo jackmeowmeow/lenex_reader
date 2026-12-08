@@ -1,0 +1,170 @@
+{
+  "competition_title": "Campionati mondiali di nuoto in vasca corta 2026",
+  "navigation_template": "NuotoMondialiVascaCorta2026",
+  "city": "Pechino",
+  "venue": "Centro acquatico nazionale di Pechino",
+  "athletes": {},
+  "nations": {},
+  "event_sources": {
+    "50 metri stile libero maschili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080101EB0101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080101EB0101FFFFFFFFFF01.pdf",
+        "title": "Risultati batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080101EB0106FFFFFFFFFF01.pdf",
+        "title": "Risultati spareggio"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080101EB0102FFFFFFFFFF01.pdf",
+        "title": "Risultati semifinali"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080101EB0104FFFFFFFFFF01.pdf",
+        "title": "Risultati finale"
+      }
+    ],
+    "1500 metri stile libero maschili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080101F30101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti serie da 1 a 3"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080101F30104FFFFFFFFFF00.pdf",
+        "title": "Lista partenti serie 3"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080101F30104FFFFFFFFFF01.pdf",
+        "title": "Risultati finali"
+      }
+    ],
+    "200 metri misti maschili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080105EE0101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080105EE0101FFFFFFFFFF01.pdf",
+        "title": "Risultati batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080105EE0104FFFFFFFFFF01.pdf",
+        "title": "Risultati finale"
+      }
+    ],
+    "50 metri dorso femminili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080202EB0101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080202EB0101FFFFFFFFFF01.pdf",
+        "title": "Risultati batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080202EB0102FFFFFFFFFF01.pdf",
+        "title": "Risultati semifinali"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080202EB0104FFFFFFFFFF01.pdf",
+        "title": "Risultati finale"
+      }
+    ],
+    "800 metri stile libero femminili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201F10101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti serie da 1 a 3"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080104EB0104FFFFFFFFFF00.pdf",
+        "title": "Lista partenti serie 4"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201F10104FFFFFFFFFF01.pdf",
+        "title": "Risultati finali"
+      }
+    ],
+    "1500 metri stile libero femminili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201F30101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti serie 1 e 2"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201F30104FFFFFFFFFF00.pdf",
+        "title": "Lista partenti serie 3"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201F30104FFFFFFFFFF01.pdf",
+        "title": "Risultati finali"
+      }
+    ],
+    "400 metri misti femminili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080205EF0101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080205EF0101FFFFFFFFFF01.pdf",
+        "title": "Risultati batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080205EF0104FFFFFFFFFF01.pdf",
+        "title": "Risultati finale"
+      }
+    ],
+    "400 metri misti maschili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080105EF0101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080105EF0101FFFFFFFFFF01.pdf",
+        "title": "Risultati batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080105EF0104FFFFFFFFFF01.pdf",
+        "title": "Risultati finale"
+      }
+    ],
+    "50 metri rana maschili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080103EB0101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080103EB0101FFFFFFFFFF01.pdf",
+        "title": "Risultati batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080103EB0102FFFFFFFFFF01.pdf",
+        "title": "Risultati semifinali"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080103EB0104FFFFFFFFFF01.pdf",
+        "title": "Risultati finale"
+      }
+    ],
+    "50 metri stile libero femminili": [
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201EB0101FFFFFFFFFF00.pdf",
+        "title": "Lista partenti"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201EB0101FFFFFFFFFF01.pdf",
+        "title": "Risultati batterie"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201EB0102FFFFFFFFFF01.pdf",
+        "title": "Risultati semifinali"
+      },
+      {
+        "url": "https://www.omegatiming.com/File/00011A00080201EB0104FFFFFFFFFF01.pdf",
+        "title": "Risultati finale"
+      }
+    ]
+  }
+}

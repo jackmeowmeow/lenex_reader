@@ -93,4 +93,8 @@ def main():
     print(f"Processed {len(event_data)} events with {sum(len(r) for r in results_data)} total results.")
 
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1:
+        from export_wikipedia import main as export_main
+        sys.exit(export_main())
     main()
