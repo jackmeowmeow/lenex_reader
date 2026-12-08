@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic swimmers and times for regression tests and a local demo. -->
+<LENEX version="3.0">
+  <MEETS>
+    <MEET name="Synthetic test meet">
+      <SESSIONS><SESSION number="1"><EVENTS>
+        <EVENT eventid="1" gender="F" round="FIN">
+          <SWIMSTYLE distance="1500" stroke="FREE" relaycount="1" />
+          <HEATS><HEAT heatid="101" number="2" /></HEATS>
+        </EVENT>
+        <EVENT eventid="2" gender="M" round="PRE">
+          <SWIMSTYLE distance="100" stroke="FREE" relaycount="1" />
+          <HEATS><HEAT heatid="201" number="3" /></HEATS>
+        </EVENT>
+      </EVENTS></SESSION></SESSIONS>
+      <CLUBS><CLUB name="Example club" nation="ITA"><ATHLETES>
+        <ATHLETE athleteid="1" firstname="Long" lastname="SWIM">
+          <RESULTS><RESULT resultid="1" eventid="1" heatid="101" lane="1" swimtime="00:10:00.00" /></RESULTS>
+        </ATHLETE>
+        <ATHLETE athleteid="2" firstname="Short" lastname="SWIM">
+          <RESULTS><RESULT resultid="2" eventid="1" heatid="101" lane="2" swimtime="00:02:00.00" /></RESULTS>
+        </ATHLETE>
+        <ATHLETE athleteid="3" firstname="Did" lastname="NOT START">
+          <RESULTS><RESULT resultid="3" eventid="1" swimtime="NT" status="DNS" /></RESULTS>
+        </ATHLETE>
+        <ATHLETE athleteid="4" firstname="Disqualified" lastname="SWIM">
+          <RESULTS><RESULT resultid="4" eventid="1" heatid="101" lane="4" swimtime="00:01:00.00" status="DSQ" /></RESULTS>
+        </ATHLETE>
+        <ATHLETE athleteid="5" firstname="Exhibition" lastname="SWIM">
+          <RESULTS><RESULT resultid="5" eventid="1" heatid="101" lane="5" swimtime="00:01:30.00" status="EXH" /></RESULTS>
+        </ATHLETE>
+        <ATHLETE athleteid="6" firstname="Missing" lastname="TIME">
+          <RESULTS><RESULT resultid="6" eventid="1" /></RESULTS>
+        </ATHLETE>
+        <ATHLETE athleteid="7" firstname="Timed" lastname="SWIM">
+          <RESULTS><RESULT resultid="7" eventid="2" heatid="201" lane="7" swimtime="00:00:57.12" /></RESULTS>
+        </ATHLETE>
+      </ATHLETES></CLUB></CLUBS>
+    </MEET>
+  </MEETS>
+</LENEX>
