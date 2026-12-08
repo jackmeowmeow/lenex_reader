@@ -1,16 +1,51 @@
-# lenex_reader
-This is a Lenex Reader for Omega Timing results in swimming. This reader will create a .txt file ready-to-use (italian) wikitables of all the events. I feel the urge to do it because editing wikipedia pages for swimming events requires a lot of time, especially generating the tables.
+#lenex_reader
+Convert individual swimming results from LENEX XML, including Omega Timing
+exports, into Italian Wikipedia tables saved in swimming_results.txt.
+The project grew out of editing swimming-event pages: generating the result
+tables manually takes time, so this script provides a starting point for them.
+Run
+Only Python's standard library is needed. From the repository directory:
+python3 main2_0.py
+Enter the path to your .lef or other plain XML LENEX file when prompted.
+The script writes swimming_results.txt in the current directory, replacing
+that file if it already exists. Copy the generated wikitext into Wikipedia's
+source editor and review it before publishing.
 
-Version 1.0: create a folder with the .lef file together with main.py. Run main.py, insert .lef file name. Main.py will generate a plain .txt file ready to be attached on wikipedia (with some adjustements).
+main2_0.py includes round-specific tables, qualification highlighting and medal
+templates. main.py retains the earlier basic table format. Both use the same
+result reader and numeric time sorting.
 
-Here the list of the improvement I will do in the future:
-
-IMPROVEMENT 1: Split the original file into functions files and main.
-
-IMPROVEMENT 2: Store the difference between heats, semis and finals. !!!DONE!!!
-
-IMPROVEMENT 3: Create different tables for heats, semis and finals. !!!DONE!!!
-
-IMPROVEMENT 4: Differentiate between DSQ, DNS and valid times.
-
-IMPROVEMENT 5: Create directly the (italian) wikitext for the page associated to the single event.
+For a reproducible demo, run either script and enter:
+tests/fixtures/results.lef
+The fixture uses invented swimmers and times, not real meet results.
+Result handling
+- Times are compared as integer hundredths, not formatted text. A time of
+  00:02:00.00 therefore sorts before 00:10:00.00.
+- The standard HH:MM:SS.ss format and legacy MM:SS.ss input are accepted.
+- Missing times, NT, zero placeholders and malformed times are retained
+  without a position. Malformed times produce a warning instead of discarding
+  the rest of the file.
+- DSQ, DNS, DNF, SICK, WDR, EXH and other non-empty status codes are
+  shown in the notes column. These rows receive no position, medal or Q.
+- Missing lane/heat fields do not cause a swimmer to disappear. Standard
+  heatid references are resolved through the event's HEATS collection;
+  legacy direct heat attributes remain supported.
+- Equal valid times receive competition ranks, such as 1, 2, 2, 4, while
+  retaining source order within a tie. A tie across a qualification cut-off
+  is left unmarked rather than decided by row order.
+The parsing rules follow the
+LENEX 3.0 technical documentation.
+Tests
+python3 -m unittest discover -s tests -v
+The regression suite exercises both scripts, including minute/hour boundaries,
+missing and malformed times, statuses, ties, heat references and table columns.
+Limits and next steps
+- This is a reader for individual, single-meet swimming results. Relay results,
+  compressed LENEX archives and multi-meet aggregation are not supported.
+- Positions are inferred from valid times, not official age-group rankings.
+  Qualification limits and final medal templates remain round-based heuristics;
+  check the competition's rules, A/B finals, age groups and official results
+  before using them on Wikipedia. A Q is not confirmation from the source.
+- Keep improving the separation of parsing and command-line code. Shared result
+  handling is in lenex_results.py; table rendering is in wikitext.py.
+- Generate the complete Italian wikitext for a single event page.
