@@ -42,6 +42,37 @@ def phase(code):
     return "FIN" if code in {"TIM", "FHT"} else code
 
 
+def validate_athlete_mappings(config):
+    """Reject malformed name overrides before reading or exporting the meet."""
+    if not isinstance(config, dict):
+        raise ValueError("Config must be a JSON object.")
+    mappings = config.get("athletes", {})
+    if not isinstance(mappings, dict):
+        raise ValueError("Config athletes must be an object keyed by athlete ID.")
+    for athlete_id, mapping in mappings.items():
+        context = f"Config athletes[{athlete_id!r}]"
+        if not isinstance(athlete_id, str) or not athlete_id.strip():
+            raise ValueError("Config athletes keys must be nonempty athlete ID strings.")
+        if isinstance(mapping, str):
+            page = mapping
+            if not page.strip():
+                raise ValueError(f"{context} must be a nonempty page title.")
+        elif isinstance(mapping, dict):
+            unknown = mapping.keys() - {"page", "label"}
+            if unknown:
+                raise ValueError(f"{context} has unknown fields: {', '.join(sorted(unknown))}.")
+            for key, value in mapping.items():
+                if not isinstance(value, str):
+                    raise ValueError(f"{context}.{key} must be a string.")
+                if not value.strip() and (key == "label" or value != ""):
+                    raise ValueError(f"{context}.{key} must not be blank.")
+            page = mapping.get("page", mapping.get("label", ""))
+        else:
+            raise ValueError(f"{context} must be a page-title string or an object with page/label fields.")
+        if any(c in page for c in "|[]{}<>\n\r\t"):
+            raise ValueError(f"{context} must use a plain page title, without wikitext or control characters.")
+
+
 @dataclass
 class Result:
     event_id: str
@@ -88,7 +119,8 @@ class Event:
 class Meet:
     def __init__(self, path, config=None):
         self.path = Path(path)
-        self.config = config or {}
+        self.config = {} if config is None else config
+        validate_athlete_mappings(self.config)
         self.warnings = []
         self.heat_conflicts = []
         self.athletes = {}
@@ -253,6 +285,8 @@ class Meet:
             group.append(event)
         if not self.groups:
             raise ValueError("The meet contains no supported swimming events.")
+        for athlete_id in sorted(self.config.get("athletes", {}).keys() - self.athletes.keys()):
+            self.warnings.append(f"Configured athlete ID {athlete_id!r} is absent from this meet; mapping unused.")
 
     def athlete_link(self, athlete_id):
         athlete = self.athletes.get(athlete_id, {})

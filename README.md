@@ -49,3 +49,18 @@ Limits and next steps
 - Keep improving the separation of parsing and command-line code. Shared result
   handling is in lenex_results.py; table rendering is in wikitext.py.
 - Generate the complete Italian wikitext for a single event page.
+
+## Athlete-name overrides for batch export
+
+Pass a JSON config with `--config` to `export_wikipedia.py`. In its `athletes`
+object, use the athlete IDs from the generated `athlete_names.json`:
+
+```json
+{"athletes": {"123": "Correct Name", "456": {"page": "Name (nuotatore)", "label": "Name"}}}
+```
+
+Use `{"page": "", "label": "Name"}` to display a name without a Wikipedia link.
+Page titles should be plain text, without `[[...]]` or other wikitext.
+Malformed mappings and unknown fields produce an error before any pages are
+written. IDs absent from the meet produce a warning in `review_report.json`;
+this allows a reviewed name mapping to be reused across multiple meets.

@@ -1,8 +1,10 @@
 """Batch-export regressions using invented swimmers and small LENEX meets."""
 import json
+import io
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from contextlib import redirect_stderr
 from pathlib import Path
 
 from export_wikipedia import main
@@ -135,6 +137,59 @@ class BatchTests(unittest.TestCase):
         self.assertIn('https://example.org/results.pdf', content)
         self.assertEqual(report['mapped_athlete_count'],1)
         self.assertNotIn('birthdate', (self.output / 'athlete_names.json').read_text())
+
+    def test_invalid_athlete_mappings_return_clear_cli_errors_before_export(self):
+        self.event('1')
+        self.athlete('1', [dict(eventid='1', swimtime='00:00:50.00', place='1')])
+        self.write()
+        invalid = [
+            ([], 'athletes must be an object'),
+            (None, 'athletes must be an object'),
+            ({'1': None}, "athletes['1']"),
+            ({'1': 42}, "athletes['1']"),
+            ({'1': ''}, 'nonempty page title'),
+            ({'1': {'pag': 'Demo'}}, 'unknown fields: pag'),
+            ({'1': {'page': None}}, '.page must be a string'),
+            ({'1': {'label': []}}, '.label must be a string'),
+            ({'1': {'label': ' '}}, '.label must not be blank'),
+            ({'1': {'page': ' '}}, '.page must not be blank'),
+            ({'1': '[[Demo]]'}, 'plain page title'),
+            ({'1': {'page': 'Demo|Other'}}, 'plain page title'),
+            ({'1': {'page': 'Demo\nOther'}}, 'plain page title'),
+            ({'': 'Demo'}, 'nonempty athlete ID strings'),
+        ]
+        config_path = self.folder / 'config.json'
+        for mappings, message in invalid:
+            with self.subTest(mappings=mappings):
+                config_path.write_text(json.dumps({'athletes': mappings}))
+                stderr = io.StringIO()
+                with redirect_stderr(stderr):
+                    result = main([str(self.path), '--config', str(config_path),
+                                   '--output', str(self.output)])
+                self.assertEqual(result, 1)
+                self.assertIn(message, stderr.getvalue())
+                self.assertNotIn('Traceback', stderr.getvalue())
+                self.assertFalse(self.output.exists())
+
+    def test_name_only_mapping_and_deliberately_unlinked_label(self):
+        self.event('1')
+        self.athlete('1', [dict(eventid='1', swimtime='00:00:50.00', place='1')])
+        self.athlete('2', [dict(eventid='1', swimtime='00:00:51.00', place='2')])
+        _, pages = self.export({'athletes': {'1': 'Correct Name',
+                                           '2': {'page': '', 'label': 'Unlinked Name'}}})
+        content = (self.output / pages[0]['filename']).read_text()
+        self.assertIn('[[Correct Name]]', content)
+        self.assertIn('Unlinked Name', content)
+        self.assertNotIn('[[Unlinked Name]]', content)
+
+    def test_unused_athlete_mapping_warns_without_losing_results(self):
+        self.event('1')
+        self.athlete('1', [dict(eventid='1', swimtime='00:00:50.00', place='1')])
+        report, pages = self.export({'athletes': {'999': 'Other Meet Swimmer'}})
+        self.assertEqual(report['mapped_athlete_count'], 0)
+        self.assertEqual(report['exported_result_count'], 1)
+        self.assertIn("Configured athlete ID '999' is absent", report['warnings'][0])
+        self.assertIn('Demo Swimmer1', (self.output / pages[0]['filename']).read_text())
 
     def test_bad_round_links_fail_before_output_and_nonempty_output_is_protected(self):
         event = self.event('1', previous='missing')
