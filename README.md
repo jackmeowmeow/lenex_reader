@@ -64,3 +64,20 @@ Page titles should be plain text, without `[[...]]` or other wikitext.
 Malformed mappings and unknown fields produce an error before any pages are
 written. IDs absent from the meet produce a warning in `review_report.json`;
 this allows a reviewed name mapping to be reused across multiple meets.
+
+## Citations for batch drafts
+
+Set `source_url` in the JSON config (or pass `--source-url`) for a public
+competition-wide results URL. Add event-specific links under `event_sources`,
+using the short event title from the generated page names:
+
+```json
+{"event_sources": {"100 metri stile libero maschili": [{"url": "https://example.org/final.pdf", "title": "Risultati finale"}]}}
+```
+
+Each citation requires `url` and `title`. URLs must be absolute HTTP(S) links;
+malformed citations fail before any output is written. A source filed under a
+title absent from the meet produces a warning in `review_report.json`.
+The generated index highlights pages missing sources, and the manifest includes
+each page's `source_count`. Configured links still need editorial verification:
+these checks do not contact websites or confirm that a URL supports a result.

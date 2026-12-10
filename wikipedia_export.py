@@ -73,6 +73,44 @@ def validate_athlete_mappings(config):
             raise ValueError(f"{context} must use a plain page title, without wikitext or control characters.")
 
 
+def validate_source_url(url, context):
+    if not isinstance(url, str) or not url:
+        raise ValueError(f"{context}: Invalid source URL; expected a nonempty HTTP(S) URL.")
+    try:
+        parsed = urlsplit(url)
+        valid = parsed.scheme in {"http", "https"} and bool(parsed.hostname)
+        # Accessing port also detects invalid/non-numeric port specifications.
+        parsed.port
+    except ValueError:
+        valid = False
+    if not valid or any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c in "|{}[]<>" for c in url):
+        raise ValueError(f"{context}: Invalid source URL: {url!r}")
+
+
+def validate_citations(config):
+    """Check every configured citation, including ones for unused event titles."""
+    if "source_url" in config:
+        validate_source_url(config["source_url"], "Config source_url")
+    sources = config.get("event_sources", {})
+    if not isinstance(sources, dict):
+        raise ValueError("Config event_sources must be an object keyed by short event title.")
+    for title, citations in sources.items():
+        context = f"Config event_sources[{title!r}]"
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError("Config event_sources keys must be nonempty short event titles.")
+        if not isinstance(citations, list):
+            raise ValueError(f"{context} must be a list of citation objects.")
+        for index, citation in enumerate(citations):
+            location = f"{context}[{index}]"
+            if not isinstance(citation, dict):
+                raise ValueError(f"{location} must be an object with url and title fields.")
+            if citation.keys() - {"url", "title"}:
+                raise ValueError(f"{location} supports only url and title fields.")
+            validate_source_url(citation.get("url"), location + ".url")
+            if not isinstance(citation.get("title"), str) or not citation["title"].strip():
+                raise ValueError(f"{location}.title must be a nonempty string.")
+
+
 @dataclass
 class Result:
     event_id: str
@@ -121,6 +159,7 @@ class Meet:
         self.path = Path(path)
         self.config = {} if config is None else config
         validate_athlete_mappings(self.config)
+        validate_citations(self.config)
         self.warnings = []
         self.heat_conflicts = []
         self.athletes = {}
@@ -287,6 +326,15 @@ class Meet:
             raise ValueError("The meet contains no supported swimming events.")
         for athlete_id in sorted(self.config.get("athletes", {}).keys() - self.athletes.keys()):
             self.warnings.append(f"Configured athlete ID {athlete_id!r} is absent from this meet; mapping unused.")
+        event_titles = {self.title(group) for group in self.groups.values()}
+        for title in sorted(self.config.get("event_sources", {}).keys() - event_titles):
+            self.warnings.append(f"Configured source event title {title!r} is absent from this meet; citations unused.")
+
+    def sources_for(self, short_title):
+        sources = list(self.config.get("event_sources", {}).get(short_title, []))
+        if self.config.get("source_url"):
+            sources.append({"url": self.config["source_url"], "title": "Risultati ufficiali della competizione"})
+        return sources
 
     def athlete_link(self, athlete_id):
         athlete = self.athletes.get(athlete_id, {})
@@ -446,15 +494,11 @@ class Meet:
             lines += ["=== " + ROUNDS[current_phase] + " ===", self.table(group, phases[current_phase], current_phase), ""]
         if any(e.code in {"PRE", "SEM", "SOP", "SOS"} for e in group):
             lines += ["<small>Q indica la presenza dell'atleta o della squadra negli elenchi del turno successivo contenuti nel file dei risultati.</small>", ""]
-        sources = self.config.get("event_sources", {}).get(short_title, [])
-        if self.config.get("source_url"):
-            sources = sources + [{"url": self.config["source_url"], "title": "Risultati ufficiali della competizione"}]
+        sources = self.sources_for(short_title)
         lines += ["== Collegamenti esterni =="]
         if sources:
             for source in sources:
                 url = source["url"]
-                if urlsplit(url).scheme not in {"http", "https"} or any(c in url for c in "|{}[]\n\r "):
-                    raise ValueError(f"Invalid source URL: {url!r}")
                 lines.append("* {{cita web|url=" + url + "|titolo=" + text(source["title"]) + "|lingua=en}}")
         else:
             lines.append("<!-- Aggiungere qui l'URL pubblico dei risultati ufficiali usati come fonte. -->")
@@ -494,6 +538,7 @@ def export_pages(input_path, output_dir, config=None, overwrite=False):
         generated[filename] = content
         manifest.append({"title": title, "filename": filename, "event_ids": [e.id for e in group],
                          "result_count": sum(len(e.results) for e in group),
+                         "source_count": len(meet.sources_for(short)),
                          "relay": group[0].relay_count > 1,
                          "wikipedia_url": "https://it.wikipedia.org/wiki/" + quote(title.replace(" ", "_"))})
     results = [r for e in meet.events.values() for r in e.results]
@@ -510,9 +555,7 @@ def export_pages(input_path, output_dir, config=None, overwrite=False):
         "ranking_sources": dict(Counter(r.place_source or "unranked" for r in results)),
         "athlete_count": len(meet.athletes),
         "mapped_athlete_count": sum(a in config.get("athletes", {}) for a in meet.athletes),
-        "pages_without_configured_sources": [p["title"] for p, group in zip(manifest, ordered)
-                                             if not config.get("source_url")
-                                             and not config.get("event_sources", {}).get(meet.title(group))],
+        "pages_without_configured_sources": [p["title"] for p in manifest if not p["source_count"]],
         "heat_reference_conflicts": meet.heat_conflicts,
         "warnings": meet.warnings,
         "review_notes": [
@@ -536,12 +579,16 @@ def export_pages(input_path, output_dir, config=None, overwrite=False):
                    "nation": value["nation"]} for key, value in meet.athletes.items()}
     (output / "athlete_names.json").write_text(json.dumps(names, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     links = "\n".join("<li><a href='" + html.escape(p["filename"], quote=True) + "'>"
-                      + html.escape(p["title"]) + "</a> — " + str(p["result_count"]) + " risultati</li>" for p in manifest)
+                      + html.escape(p["title"]) + "</a> — " + str(p["result_count"]) + " risultati · "
+                      + ("Fonti da verificare: " + str(p["source_count"]) if p["source_count"]
+                         else "<strong>Fonte da aggiungere</strong>") + "</li>" for p in manifest)
     summary = ("<!doctype html><html lang='it'><meta charset='utf-8'><title>Bozze Wikipedia</title>"
                "<style>body{font:16px/1.6 system-ui;max-width:1100px;margin:40px auto;padding:0 24px}a{color:#174b9c}</style>"
                "<h1>" + html.escape(competition) + "</h1><p>" + str(len(manifest))
                + " bozze di gara. Aprire i file .wiki in un editor di testo per copiare il wikitesto. "
-               "Le pagine non sono state pubblicate.</p><p><a href='review_report.json'>Rapporto di verifica</a> · "
+               "Le pagine non sono state pubblicate.</p><p>Pagine senza fonti: " + str(len(report["pages_without_configured_sources"]))
+               + ". I collegamenti configurati richiedono verifica editoriale.</p>"
+               "<p><a href='review_report.json'>Rapporto di verifica</a> · "
                "<a href='athlete_names.json'>Nomi degli atleti da verificare</a></p><ol>" + links + "</ol></html>")
     (output / "index.html").write_text(summary, encoding="utf-8")
     return report, manifest

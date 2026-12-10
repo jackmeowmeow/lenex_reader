@@ -205,6 +205,82 @@ class BatchTests(unittest.TestCase):
             self.export({'source_url':'https://example.org/|bad'})
         self.assertFalse(self.output.exists())
 
+    def test_bad_citation_configs_return_clear_cli_errors_before_export(self):
+        self.event('1')
+        self.write()
+        good_source = {'url': 'https://example.org/results.pdf', 'title': 'Risultati finale'}
+        title = '100 metri stile libero maschili'
+        invalid = [
+            ({'source_url': None}, 'Config source_url'),
+            ({'source_url': 42}, 'Config source_url'),
+            ({'source_url': ''}, 'Invalid source URL'),
+            ({'source_url': 'https:///results.pdf'}, 'Invalid source URL'),
+            ({'source_url': 'https://example.org:bad/results'}, 'Invalid source URL'),
+            ({'source_url': 'https://example.org/\tresults'}, 'Invalid source URL'),
+            ({'source_url': 'ftp://example.org/results'}, 'Invalid source URL'),
+            ({'event_sources': []}, 'event_sources must be an object'),
+            ({'event_sources': None}, 'event_sources must be an object'),
+            ({'event_sources': {title: good_source}}, 'must be a list'),
+            ({'event_sources': {title: [None]}}, 'must be an object'),
+            ({'event_sources': {title: [{'title': 'Results'}]}}, '.url'),
+            ({'event_sources': {title: [{'url': good_source['url']}]}}, '.title'),
+            ({'event_sources': {title: [dict(good_source, title=' ')]}}, '.title'),
+            ({'event_sources': {title: [dict(good_source, title=123)]}}, '.title'),
+            ({'event_sources': {title: [dict(good_source, titel='typo')]}}, 'only url and title'),
+            ({'event_sources': {'': [good_source]}}, 'nonempty short event titles'),
+            # Unused citations are validated too, even with a global fallback.
+            ({'source_url': good_source['url'],
+              'event_sources': {'Typo event': [{'url': 'not-a-url', 'title': 'Results'}]}},
+             "event_sources['Typo event'][0].url"),
+        ]
+        config_path = self.folder / 'citations.json'
+        for config, message in invalid:
+            with self.subTest(config=config):
+                config_path.write_text(json.dumps(config))
+                stderr = io.StringIO()
+                with redirect_stderr(stderr):
+                    result = main([str(self.path), '--config', str(config_path),
+                                   '--output', str(self.output)])
+                self.assertEqual(result, 1)
+                self.assertIn(message, stderr.getvalue())
+                self.assertNotIn('Traceback', stderr.getvalue())
+                self.assertFalse(self.output.exists())
+
+    def test_missing_citations_are_visible_in_index_and_manifest(self):
+        self.event('1')
+        self.event('2', number='2', distance='200')
+        title = '100 metri stile libero maschili'
+        config = {'event_sources': {title: [
+            {'url': 'https://example.org/results.pdf?event=1&round=final',
+             'title': 'Finale | Risultati'}]}}
+        report, pages = self.export(config)
+        self.assertEqual([p['source_count'] for p in pages], [1, 0])
+        self.assertEqual(report['pages_without_configured_sources'], [pages[1]['title']])
+        index = (self.output / 'index.html').read_text()
+        self.assertIn('Pagine senza fonti: 1', index)
+        self.assertEqual(index.count('Fonte da aggiungere'), 1)
+        self.assertIn('Fonti da verificare: 1', index)
+        content = (self.output / pages[0]['filename']).read_text()
+        self.assertIn('https://example.org/results.pdf?event=1&round=final', content)
+        self.assertIn('Finale &#124; Risultati', content)
+
+    def test_global_and_event_citations_are_both_retained(self):
+        self.event('1')
+        self.event('2', number='2', distance='200')
+        config = {'source_url': 'https://example.org/meet', 'event_sources': {
+            '100 metri stile libero maschili': [
+                {'url': 'https://example.org/final.pdf', 'title': 'Finale'}],
+            'Another meet event': [],
+        }}
+        report, pages = self.export(config)
+        self.assertEqual([p['source_count'] for p in pages], [2, 1])
+        self.assertEqual(report['pages_without_configured_sources'], [])
+        self.assertIn("source event title 'Another meet event' is absent", report['warnings'][0])
+        content = (self.output / pages[0]['filename']).read_text()
+        self.assertIn('https://example.org/meet', content)
+        self.assertIn('https://example.org/final.pdf', content)
+        self.assertEqual(len(config['event_sources']['100 metri stile libero maschili']), 1)
+
     def test_all_events_are_exported_and_cli_accepts_paths(self):
         self.event('1')
         self.event('2', number='2', distance='200')
