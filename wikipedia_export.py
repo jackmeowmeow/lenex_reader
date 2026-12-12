@@ -174,6 +174,9 @@ class Meet:
         if len(meets) != 1:
             raise ValueError("Export requires exactly one MEET in the LENEX file.")
         meet = meets[0]
+        source_results = set(meet.findall(".//RESULT"))
+        self.source_result_count = len(source_results)
+        parsed_results = set()
         self.metadata = dict(meet.attrib)
         heat_map = {}
         ranking_maps = {}
@@ -266,6 +269,7 @@ class Meet:
                             raw, numeric, position, source, medal, element.get("lane", ""),
                             heat, reference.get("final", ""), element.get("comment", ""))
             event.results.append(result)
+            parsed_results.add(element)
             event.participants.add(identity)
             if numeric is None and raw not in {"", "NT", "00:00:00.00"}:
                 self.warnings.append(f"Event {event_id}: malformed time {raw!r} for {identity}.")
@@ -296,6 +300,14 @@ class Meet:
                     if event and event.relay_count == 1:
                         raise ValueError("Relay result references an individual event.")
                     add_result(result, identity, nation, members=members)
+
+        unhandled = source_results - parsed_results
+        if unhandled:
+            event_ids = sorted({element.get("eventid", "(missing)") for element in unhandled})
+            raise ValueError(f"Unsupported result location: {len(unhandled)} of "
+                             f"{self.source_result_count} RESULT records could not be read "
+                             f"(event IDs: {', '.join(event_ids[:5])}). "
+                             "Expected athlete or relay RESULTS under CLUBS/CLUB. No pages were written.")
 
         for event in self.events.values():
             seen = set()
@@ -573,6 +585,7 @@ def export_pages(input_path, output_dir, config=None, overwrite=False):
         "individual_page_count": sum(not p["relay"] for p in manifest),
         "relay_page_count": sum(p["relay"] for p in manifest),
         "result_count": len(results), "exported_result_count": sum(p["result_count"] for p in manifest),
+        "source_result_count": meet.source_result_count,
         "relay_result_count": sum(bool(r.members) or r.identity.startswith("relay:") for r in results),
         "status_counts": dict(Counter(r.status for r in results if r.status)),
         "ranking_sources": dict(Counter(r.place_source or "unranked" for r in results)),

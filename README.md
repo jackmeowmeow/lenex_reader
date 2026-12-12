@@ -91,3 +91,12 @@ the next round. The index shows the number of cases to check against official
 qualification/withdrawal lists. These are review prompts, not confirmed
 withdrawals; qualification marks still describe presence in next-round entries
 or results. An absent next-round entry alone does not establish a withdrawal.
+
+## Result completeness
+
+Batch export checks every `RESULT` element in the meet against the records it
+actually reads. Results in an unsupported XML location cause an error before
+any output is written, including with `--overwrite`. The error gives the number
+of unhandled records and up to five affected event IDs. The review report's
+`source_result_count` records the XML total alongside the parsed and exported
+result totals; status rows and relay results are included in these counts.

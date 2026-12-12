@@ -58,6 +58,48 @@ class BatchTests(unittest.TestCase):
         self.assertIn('DNS', results)
         self.assertEqual(report['ranking_sources'], {'RESULT.place': 2, 'unranked': 1})
         self.assertEqual(report['exported_result_count'], 3)
+        self.assertEqual(report['source_result_count'], 3)
+
+    def test_unhandled_result_location_stops_export_with_clear_error(self):
+        self.event('1')
+        self.athlete('1', [dict(eventid='1', swimtime='00:00:50.00', place='1')])
+        # A nonstandard meet-level collection must not silently lose a swim.
+        ET.SubElement(ET.SubElement(self.meet, 'RESULTS'), 'RESULT',
+                      eventid='1', swimtime='00:00:51.00', place='2')
+        self.write()
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            result = main([str(self.path), '--output', str(self.output)])
+        self.assertEqual(result, 1)
+        self.assertIn('Unsupported result location: 1 of 2 RESULT records', stderr.getvalue())
+        self.assertIn('event IDs: 1', stderr.getvalue())
+        self.assertNotIn('Traceback', stderr.getvalue())
+        self.assertFalse(self.output.exists())
+
+    def test_completeness_failure_preserves_existing_output_when_overwriting(self):
+        self.event('1')
+        relay = ET.SubElement(ET.SubElement(self.club, 'RELAYS'), 'RELAY', number='1', gender='M')
+        # A misplaced relay result was previously ignored by the batch reader.
+        ET.SubElement(relay, 'RESULT', eventid='1', status='DNS')
+        self.output.mkdir()
+        sentinel = self.output / 'existing.wiki'
+        sentinel.write_text('Existing reviewed draft')
+        with self.assertRaisesRegex(ValueError, 'Unsupported result location'):
+            export_pages(self.write(), self.output, overwrite=True)
+        self.assertEqual(sentinel.read_text(), 'Existing reviewed draft')
+        self.assertEqual(list(self.output.iterdir()), [sentinel])
+
+    def test_source_count_includes_individual_relay_and_status_results(self):
+        self.event('1')
+        self.event('2', number='2', relay='4')
+        self.athlete('1', [dict(eventid='1', status='DNS')])
+        relay = ET.SubElement(ET.SubElement(self.club, 'RELAYS'), 'RELAY', number='1', gender='M')
+        ET.SubElement(ET.SubElement(relay, 'RESULTS'), 'RESULT', eventid='2', status='DSQ')
+        report, pages = self.export()
+        self.assertEqual(report['source_result_count'], 2)
+        self.assertEqual(report['result_count'], 2)
+        self.assertEqual(report['exported_result_count'], 2)
+        self.assertEqual(sum(p['result_count'] for p in pages), 2)
 
     def test_swimoff_places_and_actual_qualifiers(self):
         self.event('1', code='PRE')
