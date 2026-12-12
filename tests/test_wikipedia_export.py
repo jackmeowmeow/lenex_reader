@@ -75,6 +75,50 @@ class BatchTests(unittest.TestCase):
         self.assertIn('| 9 ||', content.split('=== Spareggio batterie ===')[1])
         self.assertEqual(len(pages), 1)
 
+    def test_qualification_review_lists_non_starts_and_entry_only_cases(self):
+        self.event('1', code='PRE')
+        self.event('2', code='FIN', previous='1')
+        for id, status in [('1', 'DNS'), ('2', 'WDR'), ('3', 'SICK'), ('4', ''), ('5', 'DSQ')]:
+            self.athlete(id, [dict(eventid='1', swimtime='00:00:50.00', place=id),
+                              dict(eventid='2', swimtime='00:00:49.00', place=id, status=status)])
+        athlete = self.athlete('6', [dict(eventid='1', swimtime='00:00:51.00', place='6')])
+        ET.SubElement(ET.SubElement(athlete, 'ENTRIES'), 'ENTRY', eventid='2')
+        self.athlete('7', [dict(eventid='1', swimtime='00:00:52.00', place='7')])
+        report, pages = self.export()
+        cases = report['qualification_review']
+        self.assertEqual([case['athlete_id'] for case in cases], ['1', '2', '3', '6'])
+        self.assertEqual([case['next_round_status'] for case in cases], ['DNS', 'WDR', 'SICK', ''])
+        self.assertEqual(cases[-1]['reason'], 'entry_without_result')
+        self.assertTrue(all(case['from_event_id'] == '1' and case['next_event_id'] == '2' for case in cases))
+        content = (self.output / pages[0]['filename']).read_text()
+        heats = content.split('=== Batterie ===')[1].split('=== Finale ===')[0]
+        self.assertEqual(heats.count('|| Q'), 6)
+        self.assertIn('Passaggi di turno da verificare: 4', (self.output / 'index.html').read_text())
+        self.assertEqual(report['exported_result_count'], 12)
+
+    def test_qualification_review_follows_semifinal_before_final(self):
+        self.event('1', code='PRE')
+        self.event('2', code='SEM', previous='1')
+        self.event('3', code='FIN', previous='2')
+        self.athlete('1', [dict(eventid='1', swimtime='00:00:51.00', place='1'),
+                           dict(eventid='2', swimtime='00:00:50.00', place='1'),
+                           dict(eventid='3', swimtime='00:00:00.00', status='DNS')])
+        report, _ = self.export()
+        self.assertEqual(len(report['qualification_review']), 1)
+        self.assertEqual(report['qualification_review'][0]['from_event_id'], '2')
+
+    def test_relay_qualification_review_uses_team_identity(self):
+        self.event('1', code='PRE', relay='4')
+        self.event('2', code='FIN', previous='1', relay='4')
+        relay = ET.SubElement(ET.SubElement(self.club, 'RELAYS'), 'RELAY', number='1', gender='M')
+        results = ET.SubElement(relay, 'RESULTS')
+        ET.SubElement(results, 'RESULT', eventid='1', swimtime='00:03:00.00', place='1')
+        ET.SubElement(results, 'RESULT', eventid='2', swimtime='00:00:00.00', status='WDR')
+        report, _ = self.export()
+        self.assertEqual(len(report['qualification_review']), 1)
+        self.assertTrue(report['qualification_review'][0]['identity'].startswith('relay:'))
+        self.assertEqual(report['qualification_review'][0]['next_round_status'], 'WDR')
+
     def test_timed_final_combines_results_and_resolves_global_heat_ids(self):
         first = self.event('1', code='TIM', distance='800')
         ET.SubElement(ET.SubElement(first, 'HEATS'), 'HEAT', heatid='h1', number='1')

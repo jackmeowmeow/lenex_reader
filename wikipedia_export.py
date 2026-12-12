@@ -393,6 +393,29 @@ class Meet:
             return set()
         return set().union(*(e.participants for e in group if e.code == target))
 
+    def qualification_review(self, group):
+        """List Q-marked swims whose next-round participation needs checking."""
+        cases = []
+        for event in group:
+            if event.code not in {"PRE", "SOP", "SEM", "SOS"}:
+                continue
+            target = "SEM" if event.code in {"PRE", "SOP"} and any(e.code == "SEM" for e in group) else "FIN"
+            for result in event.results:
+                if not result.rankable:
+                    continue
+                for next_event in group:
+                    if next_event.code != target or result.identity not in next_event.participants:
+                        continue
+                    next_result = next((r for r in next_event.results if r.identity == result.identity), None)
+                    status = next_result.status if next_result else ""
+                    if next_result is not None and status not in {"DNS", "WDR", "SICK"}:
+                        continue
+                    cases.append({"event_title": self.title(group), "from_event_id": event.id,
+                                  "next_event_id": next_event.id, "identity": result.identity,
+                                  "athlete_id": result.athlete_id, "next_round_status": status,
+                                  "reason": "entry_without_result" if next_result is None else "next_round_non_start"})
+        return cases
+
     def entrant(self, result, relay=False, podium=False, group=None):
         if not relay:
             return self.athlete_link(result.athlete_id)
@@ -556,6 +579,7 @@ def export_pages(input_path, output_dir, config=None, overwrite=False):
         "athlete_count": len(meet.athletes),
         "mapped_athlete_count": sum(a in config.get("athletes", {}) for a in meet.athletes),
         "pages_without_configured_sources": [p["title"] for p in manifest if not p["source_count"]],
+        "qualification_review": [case for group in ordered for case in meet.qualification_review(group)],
         "heat_reference_conflicts": meet.heat_conflicts,
         "warnings": meet.warnings,
         "review_notes": [
@@ -587,7 +611,8 @@ def export_pages(input_path, output_dir, config=None, overwrite=False):
                "<h1>" + html.escape(competition) + "</h1><p>" + str(len(manifest))
                + " bozze di gara. Aprire i file .wiki in un editor di testo per copiare il wikitesto. "
                "Le pagine non sono state pubblicate.</p><p>Pagine senza fonti: " + str(len(report["pages_without_configured_sources"]))
-               + ". I collegamenti configurati richiedono verifica editoriale.</p>"
+               + ". I collegamenti configurati richiedono verifica editoriale.</p><p>"
+               + "Passaggi di turno da verificare: " + str(len(report["qualification_review"])) + ".</p>"
                "<p><a href='review_report.json'>Rapporto di verifica</a> · "
                "<a href='athlete_names.json'>Nomi degli atleti da verificare</a></p><ol>" + links + "</ol></html>")
     (output / "index.html").write_text(summary, encoding="utf-8")

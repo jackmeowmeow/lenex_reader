@@ -81,3 +81,13 @@ title absent from the meet produces a warning in `review_report.json`.
 The generated index highlights pages missing sources, and the manifest includes
 each page's `source_count`. Configured links still need editorial verification:
 these checks do not contact websites or confirm that a URL supports a result.
+
+## Qualification review
+
+The batch review report includes `qualification_review`: Q-marked swims whose
+next-round entry has no result, or whose next-round result is `DNS`, `WDR` or
+`SICK`. Each case identifies the swimmer or relay team, the source round and
+the next round. The index shows the number of cases to check against official
+qualification/withdrawal lists. These are review prompts, not confirmed
+withdrawals; qualification marks still describe presence in next-round entries
+or results. An absent next-round entry alone does not establish a withdrawal.
