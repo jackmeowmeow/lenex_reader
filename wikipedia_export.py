@@ -87,6 +87,32 @@ def validate_source_url(url, context):
         raise ValueError(f"{context}: Invalid source URL: {url!r}")
 
 
+def validate_article_config(config):
+    allowed = {"competition_title", "navigation_template", "city", "venue",
+               "athletes", "nations", "source_url", "event_sources"}
+    unknown = config.keys() - allowed
+    if unknown:
+        raise ValueError("Unknown config fields: " + ", ".join(sorted(unknown)) + ".")
+    for key in ("competition_title", "navigation_template", "city", "venue"):
+        if key not in config:
+            continue
+        value = config[key]
+        if not isinstance(value, str):
+            raise ValueError(f"Config {key} must be a string.")
+        if value and not value.strip():
+            raise ValueError(f"Config {key} must not contain only whitespace.")
+        if any(c in value for c in "|[]{}<>\n\r\t"):
+            raise ValueError(f"Config {key} must be a plain title, without wikitext or control characters.")
+    nations = config.get("nations", {})
+    if not isinstance(nations, dict):
+        raise ValueError("Config nations must be an object keyed by three-letter nation code.")
+    for code, markup in nations.items():
+        if not isinstance(code, str) or not re.fullmatch("[A-Z]{3}", code):
+            raise ValueError(f"Config nations key {code!r} must be a three-letter uppercase code.")
+        if not isinstance(markup, str) or not markup.strip():
+            raise ValueError(f"Config nations[{code!r}] must be a nonempty wikitext string.")
+
+
 def validate_citations(config):
     """Check every configured citation, including ones for unused event titles."""
     if "source_url" in config:
@@ -159,6 +185,7 @@ class Meet:
         self.path = Path(path)
         self.config = {} if config is None else config
         validate_athlete_mappings(self.config)
+        validate_article_config(self.config)
         validate_citations(self.config)
         self.warnings = []
         self.heat_conflicts = []

@@ -100,3 +100,12 @@ any output is written, including with `--overwrite`. The error gives the number
 of unhandled records and up to five affected event IDs. The review report's
 `source_result_count` records the XML total alongside the parsed and exported
 result totals; status rows and relay results are included in these counts.
+
+## Configuration checks
+
+Unknown JSON config fields are rejected so a misspelling cannot silently drop
+an option. Article metadata (`competition_title`, `navigation_template`, `city`,
+`venue`) must use plain-text strings. Empty optional metadata strings are allowed.
+Nation overrides use uppercase three-letter codes and nonempty wikitext strings,
+for example `"nations": {"ITA": "{{ITA|nuoto}}"}`. Invalid configuration reports
+the affected field before any draft pages are written.

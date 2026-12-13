@@ -224,6 +224,49 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(report['mapped_athlete_count'],1)
         self.assertNotIn('birthdate', (self.output / 'athlete_names.json').read_text())
 
+    def test_invalid_article_config_returns_clear_cli_errors(self):
+        self.event('1')
+        self.write()
+        invalid = [({'competition_titel': 'Demo'}, 'Unknown config fields: competition_titel')]
+        for field in ('competition_title', 'navigation_template', 'city', 'venue'):
+            for value in (None, 42, [], {}):
+                invalid.append(({field: value}, f'Config {field} must be a string'))
+            invalid.append(({field: ' '}, f'Config {field} must not contain only whitespace'))
+            invalid.append(({field: '[[Demo]]'}, f'Config {field} must be a plain title'))
+        invalid += [
+            ({'nations': []}, 'Config nations must be an object'),
+            ({'nations': None}, 'Config nations must be an object'),
+            ({'nations': {'ita': '{{ITA}}'}}, 'three-letter uppercase code'),
+            ({'nations': {'ITALY': '{{ITA}}'}}, 'three-letter uppercase code'),
+            ({'nations': {'ITA': None}}, "nations['ITA'] must be a nonempty wikitext string"),
+            ({'nations': {'ITA': {}}}, "nations['ITA'] must be a nonempty wikitext string"),
+            ({'nations': {'ITA': ' '}}, "nations['ITA'] must be a nonempty wikitext string"),
+        ]
+        config_path = self.folder / 'article.json'
+        for config, message in invalid:
+            with self.subTest(config=config):
+                config_path.write_text(json.dumps(config))
+                stderr = io.StringIO()
+                with redirect_stderr(stderr):
+                    result = main([str(self.path), '--config', str(config_path),
+                                   '--output', str(self.output)])
+                self.assertEqual(result, 1)
+                self.assertIn(message, stderr.getvalue())
+                self.assertNotIn('Traceback', stderr.getvalue())
+                self.assertFalse(self.output.exists())
+
+    def test_article_metadata_and_nation_wikitext_overrides_are_preserved(self):
+        self.event('1')
+        self.athlete('1', [dict(eventid='1', swimtime='00:00:50.00', place='1')])
+        report, pages = self.export({'competition_title': 'Demo 2026',
+                                    'navigation_template': '', 'city': '', 'venue': '',
+                                    'nations': {'ITA': '{{ITA|nuoto}}'}})
+        content = (self.output / pages[0]['filename']).read_text()
+        self.assertIn('{{ITA|nuoto}}', content)
+        self.assertIn('{{torna a|Demo 2026}}', content)
+        self.assertNotIn('NuotoMondiali', content)
+        self.assertEqual(report['competition_title'], 'Demo 2026')
+
     def test_invalid_athlete_mappings_return_clear_cli_errors_before_export(self):
         self.event('1')
         self.athlete('1', [dict(eventid='1', swimtime='00:00:50.00', place='1')])
