@@ -109,3 +109,13 @@ an option. Article metadata (`competition_title`, `navigation_template`, `city`,
 Nation overrides use uppercase three-letter codes and nonempty wikitext strings,
 for example `"nations": {"ITA": "{{ITA|nuoto}}"}`. Invalid configuration reports
 the affected field before any draft pages are written.
+
+## Local wikitext previews
+
+Open the exported `index.html` and choose an event to read its complete wikitext
+in a browser. Select the text inside the read-only box with Ctrl+A or Cmd+A,
+then copy it into Wikipedia's source editor. Each preview also links to the
+downloadable `.wiki` file and review report; the manifest records its
+`preview_filename`. Previews work offline and display escaped source text.
+Use Wikipedia's own preview to check rendered tables and templates before
+publishing; the local preview does not render MediaWiki syntax or publish pages.

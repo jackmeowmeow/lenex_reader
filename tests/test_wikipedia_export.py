@@ -1,6 +1,8 @@
 """Batch-export regressions using invented swimmers and small LENEX meets."""
 import json
 import io
+import html
+import re
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -223,6 +225,36 @@ class BatchTests(unittest.TestCase):
         self.assertIn('https://example.org/results.pdf', content)
         self.assertEqual(report['mapped_athlete_count'],1)
         self.assertNotIn('birthdate', (self.output / 'athlete_names.json').read_text())
+
+    def test_local_previews_contain_exact_copyable_wikitext_and_index_links(self):
+        self.event('1')
+        self.event('2', number='2', distance='200')
+        self.athlete('1', [dict(eventid='1', swimtime='00:00:50.00', place='1')])
+        report, pages = self.export()
+        index = (self.output / 'index.html').read_text()
+        for page in pages:
+            preview = (self.output / page['preview_filename']).read_text()
+            contents = re.search(r"<textarea[^>]*>(.*?)</textarea>", preview, re.S).group(1)
+            self.assertEqual(html.unescape(contents), (self.output / page['filename']).read_text())
+            self.assertIn("href='" + page['preview_filename'] + "'", index)
+            self.assertIn("href='" + page['filename'] + "' download", preview)
+            self.assertIn("href='index.html'", preview)
+            self.assertIn("id='wikitext' readonly", preview)
+        self.assertEqual(report['page_count'], 2)
+
+    def test_preview_escapes_markup_without_modifying_wiki_source(self):
+        self.event('1')
+        self.athlete('1', [dict(eventid='1', swimtime='00:00:50.00', place='1')])
+        payload = '</textarea><script>alert(1)</script>'
+        _, pages = self.export({'nations': {'ITA': payload}})
+        page = pages[0]
+        source = (self.output / page['filename']).read_text()
+        preview = (self.output / page['preview_filename']).read_text()
+        self.assertIn(payload, source)
+        self.assertNotIn('<script>', preview)
+        self.assertEqual(preview.count('</textarea>'), 1)
+        contents = re.search(r"<textarea[^>]*>(.*?)</textarea>", preview, re.S).group(1)
+        self.assertEqual(html.unescape(contents), source)
 
     def test_invalid_article_config_returns_clear_cli_errors(self):
         self.event('1')

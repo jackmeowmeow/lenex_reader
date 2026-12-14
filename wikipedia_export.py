@@ -568,6 +568,25 @@ class Meet:
         return "\n".join(lines)
 
 
+def source_preview(title, filename, content):
+    """An offline, escaped source view; Wikipedia templates are not rendered."""
+    return ("<!doctype html><html lang='it'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+            "<title>" + html.escape(title) + "</title>"
+            "<style>body{font:16px/1.6 system-ui;max-width:1100px;margin:32px auto;padding:0 20px}"
+            "textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace}"
+            "h1{font-size:1.5rem}a{color:#174b9c}</style></head><body>"
+            "<p><a href='index.html'>Tutte le bozze</a> · <a href='" + html.escape(filename, quote=True)
+            + "' download>Scarica il file .wiki</a> · <a href='review_report.json'>Rapporto di verifica</a></p>"
+            "<h1>" + html.escape(title) + "</h1>"
+            "<p>Anteprima del wikitesto. Per vedere tabelle e template, usa l'anteprima di Wikipedia. "
+            "La bozza non è stata pubblicata.</p>"
+            "<p>Seleziona il testo nel riquadro (Ctrl+A o Cmd+A) e copialo nell'editor sorgente di Wikipedia.</p>"
+            "<label for='wikitext'>Wikitesto completo</label>"
+            "<textarea id='wikitext' readonly spellcheck='false' wrap='off'>"
+            + html.escape(content) + "</textarea></body></html>")
+
+
 def export_pages(input_path, output_dir, config=None, overwrite=False):
     """Validate and render all events before writing the output folder."""
     meet = Meet(input_path, config)
@@ -598,7 +617,10 @@ def export_pages(input_path, output_dir, config=None, overwrite=False):
         filename = f"{index:02d}_" + re.sub(r"[^\w.-]+", "_", short, flags=re.UNICODE) + ".wiki"
         content = meet.render(group, competition)
         generated[filename] = content
-        manifest.append({"title": title, "filename": filename, "event_ids": [e.id for e in group],
+        preview_filename = filename.removesuffix(".wiki") + ".html"
+        generated[preview_filename] = source_preview(title, filename, content)
+        manifest.append({"title": title, "filename": filename, "preview_filename": preview_filename,
+                         "event_ids": [e.id for e in group],
                          "result_count": sum(len(e.results) for e in group),
                          "source_count": len(meet.sources_for(short)),
                          "relay": group[0].relay_count > 1,
@@ -642,14 +664,15 @@ def export_pages(input_path, output_dir, config=None, overwrite=False):
                    "configured": config.get("athletes", {}).get(key),
                    "nation": value["nation"]} for key, value in meet.athletes.items()}
     (output / "athlete_names.json").write_text(json.dumps(names, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    links = "\n".join("<li><a href='" + html.escape(p["filename"], quote=True) + "'>"
-                      + html.escape(p["title"]) + "</a> — " + str(p["result_count"]) + " risultati · "
+    links = "\n".join("<li><a href='" + html.escape(p["preview_filename"], quote=True) + "'>"
+                      + html.escape(p["title"]) + "</a> · <a href='" + html.escape(p["filename"], quote=True)
+                      + "' download>.wiki</a> — " + str(p["result_count"]) + " risultati · "
                       + ("Fonti da verificare: " + str(p["source_count"]) if p["source_count"]
                          else "<strong>Fonte da aggiungere</strong>") + "</li>" for p in manifest)
     summary = ("<!doctype html><html lang='it'><meta charset='utf-8'><title>Bozze Wikipedia</title>"
                "<style>body{font:16px/1.6 system-ui;max-width:1100px;margin:40px auto;padding:0 24px}a{color:#174b9c}</style>"
                "<h1>" + html.escape(competition) + "</h1><p>" + str(len(manifest))
-               + " bozze di gara. Aprire i file .wiki in un editor di testo per copiare il wikitesto. "
+               + " bozze di gara. Aprire una bozza per leggere e copiare il wikitesto, oppure scaricare il file .wiki. "
                "Le pagine non sono state pubblicate.</p><p>Pagine senza fonti: " + str(len(report["pages_without_configured_sources"]))
                + ". I collegamenti configurati richiedono verifica editoriale.</p><p>"
                + "Passaggi di turno da verificare: " + str(len(report["qualification_review"])) + ".</p>"
